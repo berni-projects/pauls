@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sky Pauls · Parkour en el cielo</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/addons/" } }
+  </script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Elegir juego -->
+  <section id="modes" hidden>
+    <h2>¿A qué jugamos?</h2>
+    <div class="cards">
+      <button class="mode sky" type="button" data-mode="sky">
+        <i>☁️</i><b>SKY PAULS</b><span>Parkour y caída libre en primera persona. Hasta 12 Pauls.</span><em>Jugar</em>
+      </button>
+      <button class="mode war" type="button" data-mode="war">
+        <i>⚔️</i><b>GUERRA</b><span>Todos contra todos: tira a los demás de la arena. Hasta 12 Pauls.</span><em>Jugar</em>
+      </button>
+      <button class="mode fut" type="button" data-mode="fut">
+        <i>⚽</i><b>FUTPAUL</b><span>Fútbol 5 contra 5 en el cielo, con reglas, árbitro y penaltis.</span><em>Jugar</em>
+      </button>
+      <button class="mode ping" type="button" data-mode="pong">
+        <i>🏓</i><b>PINPAUNG</b><span>Ping pong en el cielo en tercera persona. Contra bot u online.</span><em>Jugar</em>
+      </button>
+    </div>
+  </section>
+
+  <!-- Menú y personalización -->
+  <section id="menu">
+    <header class="logo">
+      <h1><span>SKY</span> <span>PAULS</span></h1>
+      <p>Parkour y caída libre · 4 minutos · 4 vidas</p>
+    </header>
+    <button id="change-mode" class="btn" type="button">← Cambiar de juego</button>
+    <div class="panel">
+      <h2 class="pm">PM <small>Paul Maker</small></h2>
+      <label class="field name"><span>Nombre de tu Paul</span>
+        <input id="name" maxlength="14" autocomplete="off" spellcheck="false">
+      </label>
+      <div id="editor"></div>
+      <button id="random" class="btn ghost" type="button">🎲 Paul al azar</button>
+      <div class="actions">
+        <button id="bots" class="btn primary" type="button">Jugar contra bots <small>sin conexión</small></button>
+        <button id="quick" class="btn" type="button">Partida rápida online</button>
+        <button id="create" class="btn" type="button">Crear sala privada</button>
+        <div class="join">
+          <input id="join-code" maxlength="4" placeholder="CÓDIGO" autocomplete="off" spellcheck="false" aria-label="Código de sala">
+          <button id="join" class="btn" type="button">Unirse</button>
+        </div>
+        <p id="error" role="alert"></p>
+      </div>
+    </div>
+    <p class="drag-hint">Arrastra para girar a tu Paul</p>
+  </section>
+
+  <!-- Sala de espera -->
+  <section id="lobby" hidden>
+    <div class="panel">
+      <p class="kicker" id="lobby-kind"></p>
+      <h2 class="code" id="code"></h2>
+      <button id="copy" class="btn ghost" type="button">Copiar enlace de invitación</button>
+      <div class="config">
+        <label>Nivel<select id="cfg-level"></select></label>
+        <label>Bots<select id="cfg-bots"></select></label>
+        <label>Dificultad<select id="cfg-difficulty"></select></label>
+        <label>Puntos<select id="cfg-points"></select></label>
+      </div>
+      <div class="fut-choices">
+      <button id="team-switch" class="btn ghost" type="button" hidden>🔁 Cambiar de equipo</button>
+      <button id="keeper-toggle" class="btn ghost" type="button" hidden>🧤 Ser portero sí/no</button>
+      </div>
+      <h3>Pauls <span id="player-count"></span></h3>
+      <ul id="player-list" class="people"></ul>
+      <button id="start" class="btn primary" type="button">¡Empezar partida!</button>
+      <p id="waiting" class="waiting">Esperando a que el anfitrión empiece…</p>
+      <ul class="rules" id="rules-pong">
+        <li>A / D: moverte a los lados</li>
+        <li>F: sacar · S: golpear la pelota</li>
+        <li>Espacio: boost (corres más y tu golpe es un smash)</li>
+        <li>Golpea justo cuando el aro se cierra</li>
+        <li>Pronto va a la izquierda, tarde a la derecha</li>
+      </ul>
+      <ul class="rules" id="rules-fut">
+        <li>Juegas en primera persona (F2: cámara de televisión) · el ratón mira y apunta</li>
+        <li>Clic: tiro (mantén para más fuerza) · al soltar, Z/X: efecto · F: por alto</li>
+        <li>Clic derecho o Q: pase al compañero marcado</li>
+        <li>E: barrida (portero: estirada) · R: súper tiro 🔥</li>
+        <li>Espacio: saltar y rematar en el aire · Shift: esprintar</li>
+        <li>C: mirar siempre al balón (en televisión: acercar o abrir)</li>
+        <li>Saques de banda, córner y puerta, fuera de juego, faltas, penaltis y tarjetas</li>
+        <li>Empate al final: tanda de penaltis</li>
+      </ul>
+      <ul class="rules" id="rules-war">
+        <li>Tira a los demás de la arena · 3 vidas</li>
+        <li>Si te golpean, no hay doble salto hasta pisar suelo</li>
+        <li>Clic: patada · Q onda · E gancho · R hielo</li>
+        <li>Sube a los bloques y usa el trampolín del centro</li>
+        <li>A los 40 segundos la arena empieza a encogerse</li>
+      </ul>
+      <ul class="rules" id="rules-sky">
+        <li>4 minutos para llegar a la meta</li>
+        <li>A la cuarta caída quedas eliminado</li>
+        <li>Clic izquierdo: patada (fuera de la salida)</li>
+        <li>Q onda: lanza a quien tengas cerca</li>
+        <li>E gancho: atrae al Paul que apuntes</li>
+        <li>R hielo: congela al Paul que apuntes</li>
+        <li>Caída libre: pasa por los aros (turbo) y evita muros y minas</li>
+      </ul>
+      <button id="leave-lobby" class="btn link" type="button">Salir de la sala</button>
+    </div>
+  </section>
+
+  <!-- Partida -->
+  <section id="hud" hidden>
+    <div id="speedlines"></div>
+    <div id="frost"></div>
+    <div id="flash"></div>
+    <div id="crosshair"></div>
+    <div class="top">
+      <div id="timer">4:00</div>
+      <div id="section"></div>
+      <div class="track"><div id="track-fill"></div><div id="track-marks"></div><span>🏁</span></div>
+    </div>
+    <div id="lives"></div>
+    <div id="powers">
+      <div class="power" id="power-onda"><kbd>Q</kbd><b>💥</b><em>Onda</em></div>
+      <div class="power" id="power-gancho"><kbd>E</kbd><b>🪝</b><em>Gancho</em></div>
+      <div class="power" id="power-hielo"><kbd>R</kbd><b>❄️</b><em>Hielo</em></div>
+    </div>
+    <ol id="board"></ol>
+    <ul id="feed"></ul>
+    <div id="toasts"></div>
+    <div id="countdown" hidden></div>
+    <div id="banner" hidden></div>
+    <div id="spectator" hidden><b id="spectator-name"></b><span>Clic o Q / E para cambiar de jugador</span></div>
+    <p class="keys"><kbd>WASD</kbd> mover <kbd>Shift</kbd> correr <kbd>Espacio</kbd> saltar ×2 <kbd>Clic</kbd> patada <kbd>Q E R</kbd> poderes <kbd>F</kbd> truco <kbd>Tab</kbd> tabla <kbd>F2</kbd> cámara <kbd>Esc</kbd> pausa</p>
+  </section>
+
+  <!-- FutPaul -->
+  <section id="fut" hidden>
+    <div id="fb-board">
+      <b id="fb-team-0"></b><strong id="fb-score-0">0</strong>
+      <div><span id="fb-clock">0:00</span><small id="fb-part"></small></div>
+      <strong id="fb-score-1">0</strong><b id="fb-team-1"></b>
+    </div>
+    <div id="fb-shots" hidden></div>
+    <div id="fb-banner" hidden><h2 id="fb-title"></h2><p id="fb-sub"></p></div>
+    <div id="fb-count" hidden></div>
+    <div id="fb-toast" hidden></div>
+    <div id="fb-hint" hidden></div>
+    <div id="fb-charge" hidden><i id="fb-power"></i></div>
+    <div id="fb-energy">Aguante<div><i id="fb-stamina"></i></div></div>
+    <div id="fb-skills">
+      <div id="fb-tackle"><kbd>E</kbd><em>Barrida</em><small></small></div>
+      <div id="fb-super"><kbd>R</kbd><em>Súper tiro</em><small></small></div>
+    </div>
+    <canvas id="fb-radar" width="200" height="132"></canvas>
+    <p class="keys"><kbd>WASD</kbd> mover <kbd>Shift</kbd> correr <kbd>Espacio</kbd> saltar <kbd>Ratón</kbd> mirar <kbd>Clic</kbd> tiro <kbd>Z X</kbd> efecto <kbd>F</kbd> por alto <kbd>Q</kbd> pase <kbd>E</kbd> barrida <kbd>R</kbd> súper <kbd>C</kbd> balón <kbd>F2</kbd> vista <kbd>Esc</kbd> pausa</p>
+    <div id="fb-cross" hidden></div>
+    <div id="fb-arrow" hidden><i>➤</i><span>Balón</span></div>
+  </section>
+
+  <!-- PinPaung -->
+  <section id="pong" hidden>
+    <div id="pp-board">
+      <b id="pp-name-0"></b><strong id="pp-score-0">0</strong><small id="pp-target"></small><strong id="pp-score-1">0</strong><b id="pp-name-1"></b>
+    </div>
+    <div id="pp-pop" hidden></div>
+    <div id="pp-hint" hidden></div>
+    <div id="pp-boost"><kbd>Espacio</kbd> BOOST<div><i id="pp-energy"></i></div></div>
+    <p class="keys"><kbd>A D</kbd> mover <kbd>S</kbd> golpear <kbd>F</kbd> sacar <kbd>Espacio</kbd> boost <kbd>Esc</kbd> menú</p>
+  </section>
+
+  <div id="overlay" class="modal" hidden>
+    <div class="card">
+      <h2>¡A saltar!</h2>
+      <p>Haz clic para controlar la cámara con el ratón.</p>
+      <button id="play" class="btn primary" type="button">Jugar</button>
+    </div>
+  </div>
+
+  <div id="pause" class="modal" hidden>
+    <div class="card">
+      <h2>Pausa</h2>
+      <p>La partida online sigue corriendo.</p>
+      <label class="slider">Sensibilidad <input id="sensitivity" type="range" min="0.3" max="2.5" step="0.05"></label>
+      <label class="slider">Volumen <input id="volume" type="range" min="0" max="1" step="0.05"></label>
+      <label class="slider">Campo de visión <input id="fov" type="range" min="65" max="100" step="1"></label>
+      <label class="check"><input id="music" type="checkbox"> Música</label>
+      <label class="check"><input id="shadows" type="checkbox"> Gráficos altos (sombras)</label>
+      <button id="resume" class="btn primary" type="button">Seguir jugando</button>
+      <button id="leave-game" class="btn link" type="button">Abandonar partida</button>
+    </div>
+  </div>
+
+  <!-- Resultados -->
+  <section id="results" hidden>
+    <div class="panel">
+      <h2 id="results-title"></h2>
+      <p id="results-sub" class="kicker"></p>
+      <ol id="ranking"></ol>
+      <button id="again" class="btn primary" type="button">Jugar otra vez</button>
+      <p id="again-wait" class="waiting">La sala volverá a abrirse en unos segundos…</p>
+      <button id="leave-results" class="btn link" type="button">Salir</button>
+    </div>
+  </section>
+
+  <div id="unlock-toast" hidden></div>
+  <div id="rotate">Sky Pauls se juega con teclado y ratón. Ábrelo en un ordenador.</div>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

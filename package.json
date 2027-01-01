@@ -1,0 +1,23 @@
+{
+  "name": "sky-pauls",
+  "version": "1.0.0",
+  "description": "Parkour multijugador en primera persona en el cielo, con Three.js",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "build": "node standalone/build.mjs",
+    "test": "node test/course.test.js && node test/server.test.js && node test/powers.test.js && node test/pong.test.js && node test/war.test.js && node test/fut.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "peerjs": "^1.5.5"
+  }
+}
