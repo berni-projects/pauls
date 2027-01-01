@@ -474,4 +474,16 @@ if (debug) window.__game = { game, pong, fut, net, renderer, draw, state: () => 
 toMenu('');
 // Con un enlace de invitación se va directo a la sala; si no, primero se elige juego.
 if (!params.get('sala')) goTo('modes');
+// La intro del estudio empieza cuando todo está cargado; al depurar se omite.
+const intro = $('intro');
+function endIntro(event) {
+  // La tecla que salta la intro no hace nada más.
+  event?.stopImmediatePropagation?.();
+  intro.remove();
+  removeEventListener('keydown', endIntro, true);
+}
+intro.addEventListener('pointerdown', () => { unlock(); endIntro(); });
+intro.addEventListener('animationend', (e) => { if (e.target === intro) endIntro(); });
+addEventListener('keydown', endIntro, true);
+if (debug) endIntro();
 document.body.classList.add('ready');
