@@ -138,6 +138,14 @@ en redes privadas.
 (por ejemplo Render, Railway o Fly.io). El proyecto incluye un `Dockerfile`, y el servidor usa
 la variable `PORT`. Las salas viven en memoria, así que debe ejecutarse **una sola instancia**.
 
+Con Docker:
+
+```sh
+docker compose up -d --build    # o: docker build -t pauls . && docker run -d -p 3000:3000 pauls
+```
+
+El juego queda en http://localhost:3000. Si hay un proxy delante, debe dejar pasar WebSocket en `/ws`.
+
 Dentro de una sala, "Copiar enlace de invitación" lleva a tus amigos directamente a ella.
 
 ## Desarrollo

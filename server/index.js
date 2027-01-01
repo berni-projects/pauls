@@ -167,7 +167,9 @@ export function startServer({ port = 3000, rules = {} } = {}) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT) || 3000;
-  startServer({ port }).then(() => {
+  startServer({ port }).then(({ close }) => {
+    // Dentro de un contenedor Node es el proceso 1: hay que apagarse al recibir la señal.
+    for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => close().then(() => process.exit(0)));
     console.log('\n  SKY PAULS en marcha');
     console.log(`  En este equipo:   http://localhost:${port}`);
     for (const list of Object.values(networkInterfaces())) {
