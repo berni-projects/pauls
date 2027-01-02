@@ -2,6 +2,8 @@ import { POWERS } from '/shared/powers.js';
 // Interfaz HTML. Todo texto de jugadores se inserta con textContent.
 import { LOOKS, WEIGHT, LEVELS, DIFFICULTIES, hsvToHex } from '/shared/constants.js';
 import { SECTIONS } from '/shared/course.js';
+import { TRACKS, TRACK_NOTES } from '/shared/kartrack.js';
+import { KART_PARTS, KART_COLORS, KART_HINTS, KART_WEIGHT, weightHint } from '/shared/kartcfg.js';
 import { portrait } from './paul.js';
 
 const $ = (id) => document.getElementById(id);
@@ -86,7 +88,7 @@ const CHOICES = {
 };
 
 export function createUI() {
-  const screens = ['modes', 'menu', 'lobby', 'hud', 'pong', 'fut', 'results'];
+  const screens = ['modes', 'menu', 'lobby', 'hud', 'pong', 'kart', 'results'];
   let timers = {};
   let marks = new Map();
   let lastLives = null;
@@ -155,24 +157,86 @@ export function createUI() {
 
     },
 
+    // PM de kartings: lo que se ve y cómo se conduce.
+    buildKartEditor(look, onChange) {
+      const root = $('kart-editor');
+      root.replaceChildren();
+      const kart = look.kart;
+      // Lo primero, el peso: es lo que más cambia cómo se conduce.
+      const weight = el('input', { type: 'range', min: KART_WEIGHT.min, max: KART_WEIGHT.max, step: KART_WEIGHT.step, 'aria-label': 'Peso del kart' });
+      weight.value = kart.weight;
+      const kilos = el('b', { text: `${kart.weight} kg` });
+      const advice = el('small', { text: weightHint(kart.weight) });
+      weight.addEventListener('input', () => {
+        kart.weight = Number(weight.value);
+        kilos.textContent = `${kart.weight} kg`;
+        advice.textContent = weightHint(kart.weight);
+      });
+      weight.addEventListener('change', () => onChange(look));
+      root.append(el('div', { class: 'field weight' }, el('span', {}, 'Peso ', kilos), weight, advice));
+      for (const [key, name] of Object.entries(KART_COLORS)) {
+        const row = el('div', { class: 'swatches' });
+        const custom = el('input', { type: 'color', 'aria-label': `${name}: otro color` });
+        custom.value = kart[key];
+        const paint = (value) => {
+          kart[key] = value;
+          custom.value = value;
+          for (const b of row.querySelectorAll('.swatch')) b.classList.toggle('on', b.dataset.value === value);
+        };
+        for (const value of QUICK) {
+          const b = el('button', { type: 'button', class: 'swatch', 'data-value': value, 'aria-label': `${name} ${value}` });
+          b.style.background = value;
+          b.addEventListener('click', () => { paint(value); onChange(look); });
+          row.append(b);
+        }
+        custom.addEventListener('change', () => { paint(custom.value); onChange(look); });
+        row.append(custom);
+        paint(kart[key]);
+        root.append(el('div', { class: 'field' }, el('span', { text: name }), row));
+      }
+      for (const [key, { title, names }] of Object.entries(KART_PARTS)) {
+        const row = el('div', { class: 'choices' });
+        const hint = KART_HINTS[key] ? el('small', { text: KART_HINTS[key][kart[key]] }) : null;
+        for (const [value, label] of Object.entries(names)) {
+          const b = el('button', { type: 'button', class: value === kart[key] ? 'choice on' : 'choice', text: label });
+          b.addEventListener('click', () => {
+            kart[key] = value;
+            for (const other of row.children) other.classList.toggle('on', other === b);
+            if (hint) hint.textContent = KART_HINTS[key][value];
+            onChange(look);
+          });
+          row.append(b);
+        }
+        root.append(el('div', { class: 'field' }, el('span', { text: title }), row, hint));
+      }
+      const number = el('input', { type: 'range', min: 1, max: 99, step: 1, 'aria-label': 'Dorsal' });
+      number.value = kart.number;
+      const shown = el('b', { text: String(kart.number) });
+      number.addEventListener('input', () => { kart.number = Number(number.value); shown.textContent = number.value; });
+      number.addEventListener('change', () => onChange(look));
+      root.append(el('div', { class: 'field' }, el('span', {}, 'Dorsal ', shown), number));
+    },
+
     lobby(room, myId) {
       $('code').textContent = room.code;
       const offline = room.code === 'BOTS' || room.code === 'SOLO';
       const pong = room.game === 'pong';
       const war = room.game === 'war';
-      const fut = room.game === 'fut';
-      $('cfg-level').parentElement.hidden = pong || war || fut;
-      $('cfg-bots').parentElement.hidden = pong || fut;
-      $('cfg-points').parentElement.hidden = !pong && !fut;
-      $('cfg-points').parentElement.firstChild.textContent = fut ? 'Cada tiempo' : 'Puntos';
-      $('rules-fut').hidden = !fut;
-      $('team-switch').hidden = $('keeper-toggle').hidden = !fut;
-      $('rules-sky').hidden = pong || war || fut;
+      const kart = room.game === 'kart';
+      $('cfg-level').parentElement.hidden = pong || war;
+      $('cfg-bots').parentElement.hidden = pong;
+      $('cfg-points').parentElement.hidden = !pong && !kart;
+      $('cfg-points').parentElement.firstChild.textContent = kart ? 'Vueltas' : 'Puntos';
+      $('cfg-level').parentElement.firstChild.textContent = kart ? 'Pista' : 'Nivel';
+      $('rules-kart').hidden = !kart;
+      $('track-note').hidden = !kart;
+      $('track-note').textContent = kart ? TRACK_NOTES[room.level] : '';
+      $('rules-sky').hidden = pong || war || kart;
       $('rules-war').hidden = !war;
       $('rules-pong').hidden = !pong;
       $('lobby-kind').textContent = offline ? 'Sin conexión' : room.isPublic ? 'Sala pública' : 'Sala privada';
       $('copy').hidden = offline;
-      $('player-count').textContent = `${room.players.length}/${pong ? 2 : fut ? 10 : 12}`;
+      $('player-count').textContent = `${room.players.length}/${pong ? 2 : kart ? 8 : 12}`;
       const humans = room.players.filter((p) => !p.bot).length;
       const fill = (id, entries, value) => {
         const select = $(id);
@@ -186,18 +250,21 @@ export function createUI() {
       };
       fill('cfg-difficulty', Object.entries(DIFFICULTIES), room.difficulty);
       if (pong) fill('cfg-points', [['6', '6'], ['11', '11']], String(room.points));
-      else if (fut) fill('cfg-points', [['2', '2 min'], ['3', '3 min'], ['5', '5 min']], String(room.points));
-      else {
+      else if (kart) {
+        fill('cfg-level', Object.entries(TRACKS), room.level);
+        fill('cfg-points', [['1', '1'], ['3', '3'], ['5', '5']], String(room.points));
+        fill('cfg-bots', Array.from({ length: 9 - humans }, (_, i) => [String(i), String(i)]), String(room.players.length - humans));
+      } else {
       fill('cfg-level', Object.entries(LEVELS), room.level);
       fill('cfg-difficulty', Object.entries(DIFFICULTIES), room.difficulty);
       fill('cfg-bots', Array.from({ length: 13 - humans }, (_, i) => [String(i), String(i)]), String(room.players.length - humans));
       }
       $('player-list').replaceChildren(
-        ...[...room.players].sort((a, b) => (a.team ?? 0) - (b.team ?? 0)).map((p) =>
-          el('li', { class: `${p.id === myId ? 'me' : ''}${fut ? ` team${p.team}` : ''}` },
+        ...room.players.map((p) =>
+          el('li', { class: p.id === myId ? 'me' : '' },
             el('img', { src: portrait(p.look), alt: '' }),
             el('b', { text: p.name }),
-            el('em', { text: `${pong ? '' : fut ? `${room.teams[p.team] ?? ''}${p.role === 0 ? ' 🧤' : ''} · ` : `${p.look.weight} kg · `}${p.bot ? 'BOT' : p.id === room.hostId ? 'Anfitrión' : 'Listo'}` }))),
+            el('em', { text: `${pong ? '' : kart ? `Nº ${p.look.kart.number} · ${p.look.kart.weight} kg · ` : `${p.look.weight} kg · `}${p.bot ? 'BOT' : p.id === room.hostId ? 'Anfitrión' : 'Listo'}` }))),
       );
       const host = room.hostId === myId;
       $('start').hidden = !host;
@@ -328,20 +395,20 @@ export function createUI() {
       $('banner').hidden = true;
     },
 
-    futResults(room, myId) {
+    kartResults(room, myId) {
       $('again-wait').textContent = 'La sala volverá a abrirse en unos segundos…';
-      const { score, shootout, winner } = room.final;
       const mine = room.results.find((r) => r.id === myId);
-      $('results-title').textContent = winner === null ? 'Empate' : !mine ? `Ganan ${room.teams[winner]}` : mine.team === winner ? '¡Victoria!' : 'Derrota';
-      $('results-sub').textContent = `${room.teams[0]} ${score[0]} - ${score[1]} ${room.teams[1]}${shootout ? ` · penaltis ${shootout[0]}-${shootout[1]}` : ''}`;
+      const winner = room.results[0];
+      $('results-title').textContent = !mine ? 'Fin de la carrera' : mine.place === 1 ? '¡Has ganado!' : `Puesto ${mine.place}`;
+      $('results-sub').textContent = winner ? `🏆 Gana ${winner.name}` : '';
       $('ranking').replaceChildren(
         ...room.results.map((r) =>
-          el('li', { class: `${r.id === myId ? 'me' : ''} p${r.place} team${r.team}` },
+          el('li', { class: `${r.id === myId ? 'me' : ''} p${r.place}` },
             el('span', { text: r.place }),
             el('img', { src: portrait(r.look), alt: '' }),
             el('b', { text: r.name }),
-            el('em', { text: `⚽ ${r.goals}` }),
-            el('small', { text: `${r.assists} asist.${r.out ? ' 🟥' : r.yellow ? ' 🟨' : ''}` }))),
+            el('em', { text: r.time !== null ? `🏁 ${seconds(r.time)}` : `${Math.round(r.progress * 100)}%` }),
+            el('small', { text: `Nº ${r.look.kart.number}` }))),
       );
       const host = room.hostId === myId;
       $('again').hidden = !host;

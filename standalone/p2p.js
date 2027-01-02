@@ -4,10 +4,10 @@ import { Peer } from 'peerjs';
 import { Room } from '../server/room.js';
 import { PongRoom } from '../server/pong.js';
 import { WarRoom } from '../server/war.js';
-import { FutRoom } from '../server/fut.js';
+import { KartRoom } from '../server/kart.js';
 
 const PREFIX = 'skypauls-v1-';
-const PUBLIC_CODES = { sky: ['PUBA', 'PUBB', 'PUBC', 'PUBD', 'PUBE'], pong: ['PPNA', 'PPNB', 'PPNC', 'PPND', 'PPNE'], war: ['GRRA', 'GRRB', 'GRRC', 'GRRD', 'GRRE'], fut: ['FUTA', 'FUTB', 'FUTC', 'FUTD', 'FUTE'] };
+const PUBLIC_CODES = { sky: ['PUBA', 'PUBB', 'PUBC', 'PUBD', 'PUBE'], pong: ['PPNA', 'PPNB', 'PPNC', 'PPND', 'PPNE'], war: ['GRRA', 'GRRB', 'GRRC', 'GRRD', 'GRRE'], kart: ['KRTA', 'KRTB', 'KRTC', 'KRTD', 'KRTE'] };
 const SILENCE_LIMIT = 15000;
 
 // Reloj en un Worker: el anfitrión sigue enviando posiciones aunque cambie de pestaña.
@@ -144,7 +144,7 @@ class P2PSocket {
   }
 
   startRoom(code, isPublic, msg) {
-    const Kind = msg.game === 'pong' ? PongRoom : msg.game === 'war' ? WarRoom : msg.game === 'fut' ? FutRoom : Room;
+    const Kind = msg.game === 'pong' ? PongRoom : msg.game === 'war' ? WarRoom : msg.game === 'kart' ? KartRoom : Room;
     this.room = new Kind(code, isPublic, () => {}, {}, timers);
     this.nextId = 1;
     const local = { readyState: 1, send: (raw) => this.emit(raw) };

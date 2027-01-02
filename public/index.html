@@ -34,8 +34,8 @@
       <button class="mode war" type="button" data-mode="war">
         <i>⚔️</i><b>GUERRA</b><span>Todos contra todos: tira a los demás de la arena. Hasta 12 Pauls.</span><em>Jugar</em>
       </button>
-      <button class="mode fut" type="button" data-mode="fut">
-        <i>⚽</i><b>FUTPAUL</b><span>Fútbol 5 contra 5 en el cielo, con reglas, árbitro y penaltis.</span><em>Jugar</em>
+      <button class="mode kart" type="button" data-mode="kart">
+        <i>🏎️</i><b>KARTPAUL</b><span>Carreras de karts con derrapes, turbo y saltos imposibles. Hasta 8.</span><em>Jugar</em>
       </button>
       <button class="mode ping" type="button" data-mode="pong">
         <i>🏓</i><b>PINPAUNG</b><span>Ping pong en el cielo en tercera persona. Contra bot u online.</span><em>Jugar</em>
@@ -55,7 +55,12 @@
       <label class="field name"><span>Nombre de tu Paul</span>
         <input id="name" maxlength="14" autocomplete="off" spellcheck="false">
       </label>
+      <div id="pm-tabs" class="pm-tabs" hidden>
+        <button type="button" data-tab="paul" class="choice">🙂 Paul</button>
+        <button type="button" data-tab="kart" class="choice on">🏎️ Kart</button>
+      </div>
       <div id="editor"></div>
+      <div id="kart-editor" hidden></div>
       <button id="random" class="btn ghost" type="button">🎲 Paul al azar</button>
       <div class="actions">
         <button id="bots" class="btn primary" type="button">Jugar contra bots <small>sin conexión</small></button>
@@ -83,10 +88,7 @@
         <label>Dificultad<select id="cfg-difficulty"></select></label>
         <label>Puntos<select id="cfg-points"></select></label>
       </div>
-      <div class="fut-choices">
-      <button id="team-switch" class="btn ghost" type="button" hidden>🔁 Cambiar de equipo</button>
-      <button id="keeper-toggle" class="btn ghost" type="button" hidden>🧤 Ser portero sí/no</button>
-      </div>
+      <p id="track-note" class="track-note" hidden></p>
       <h3>Pauls <span id="player-count"></span></h3>
       <ul id="player-list" class="people"></ul>
       <button id="start" class="btn primary" type="button">¡Empezar partida!</button>
@@ -98,15 +100,12 @@
         <li>Golpea justo cuando el aro se cierra</li>
         <li>Pronto va a la izquierda, tarde a la derecha</li>
       </ul>
-      <ul class="rules" id="rules-fut">
-        <li>Juegas en primera persona (F2: cámara de televisión) · el ratón mira y apunta</li>
-        <li>Clic: tiro (mantén para más fuerza) · al soltar, Z/X: efecto · F: por alto</li>
-        <li>Clic derecho o Q: pase al compañero marcado</li>
-        <li>E: barrida (portero: estirada) · R: súper tiro 🔥</li>
-        <li>Espacio: saltar y rematar en el aire · Shift: esprintar</li>
-        <li>C: mirar siempre al balón (en televisión: acercar o abrir)</li>
-        <li>Saques de banda, córner y puerta, fuera de juego, faltas, penaltis y tarjetas</li>
-        <li>Empate al final: tanda de penaltis</li>
+      <ul class="rules" id="rules-kart">
+        <li>W / S: acelerar y frenar (marcha atrás) · A / D: volante</li>
+        <li>Espacio: freno de mano para derrapar</li>
+        <li>Shift: boost · se carga derrapando y saltando</li>
+        <li>En el aire: W baja el morro y S lo levanta. Cae sobre las cuatro ruedas</li>
+        <li>R: volver al último control · F2: cámara</li>
       </ul>
       <ul class="rules" id="rules-war">
         <li>Tira a los demás de la arena · 3 vidas</li>
@@ -154,28 +153,20 @@
     <p class="keys"><kbd>WASD</kbd> mover <kbd>Shift</kbd> correr <kbd>Espacio</kbd> saltar ×2 <kbd>Clic</kbd> patada <kbd>Q E R</kbd> poderes <kbd>F</kbd> truco <kbd>Tab</kbd> tabla <kbd>F2</kbd> cámara <kbd>Esc</kbd> pausa</p>
   </section>
 
-  <!-- FutPaul -->
-  <section id="fut" hidden>
-    <div id="fb-board">
-      <b id="fb-team-0"></b><strong id="fb-score-0">0</strong>
-      <div><span id="fb-clock">0:00</span><small id="fb-part"></small></div>
-      <strong id="fb-score-1">0</strong><b id="fb-team-1"></b>
+  <!-- KartPaul -->
+  <section id="kart" hidden>
+    <div id="kt-top"><b id="kt-place">1º</b><div><span id="kt-lap">Vuelta 1/3</span><strong id="kt-time">0:00.00</strong><small id="kt-lap-best"></small></div></div>
+    <div id="kt-chase"></div>
+    <canvas id="kt-map" width="180" height="180"></canvas>
+    <div id="kt-gauge">
+      <em id="kt-drift" hidden>¡DERRAPE!</em>
+      <strong id="kt-speed">0</strong><small>km/h</small>
+      <div class="nitro"><i id="kt-nitro"></i></div>
+      <small>BOOST (Shift)</small>
     </div>
-    <div id="fb-shots" hidden></div>
-    <div id="fb-banner" hidden><h2 id="fb-title"></h2><p id="fb-sub"></p></div>
-    <div id="fb-count" hidden></div>
-    <div id="fb-toast" hidden></div>
-    <div id="fb-hint" hidden></div>
-    <div id="fb-charge" hidden><i id="fb-power"></i></div>
-    <div id="fb-energy">Aguante<div><i id="fb-stamina"></i></div></div>
-    <div id="fb-skills">
-      <div id="fb-tackle"><kbd>E</kbd><em>Barrida</em><small></small></div>
-      <div id="fb-super"><kbd>R</kbd><em>Súper tiro</em><small></small></div>
-    </div>
-    <canvas id="fb-radar" width="200" height="132"></canvas>
-    <p class="keys"><kbd>WASD</kbd> mover <kbd>Shift</kbd> correr <kbd>Espacio</kbd> saltar <kbd>Ratón</kbd> mirar <kbd>Clic</kbd> tiro <kbd>Z X</kbd> efecto <kbd>F</kbd> por alto <kbd>Q</kbd> pase <kbd>E</kbd> barrida <kbd>R</kbd> súper <kbd>C</kbd> balón <kbd>F2</kbd> vista <kbd>Esc</kbd> pausa</p>
-    <div id="fb-cross" hidden></div>
-    <div id="fb-arrow" hidden><i>➤</i><span>Balón</span></div>
+    <div id="kt-count" hidden></div>
+    <div id="kt-toast" hidden></div>
+    <p class="keys"><kbd>WASD</kbd> conducir <kbd>Espacio</kbd> derrape <kbd>Shift</kbd> boost <kbd>R</kbd> reaparecer <kbd>F2</kbd> cámara <kbd>Esc</kbd> pausa</p>
   </section>
 
   <!-- PinPaung -->

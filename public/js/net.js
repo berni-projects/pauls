@@ -57,15 +57,6 @@ export function createNet(onMessage, onClose) {
             list.push({ time: msg.now, x, y, z, yaw, anim });
             if (list.length > 20) list.shift();
           }
-          // En FutPaul llegan además el balón y el marcador.
-          if (msg.ball) {
-            let list = history.get('ball');
-            if (!list) history.set('ball', (list = []));
-            const [x, y, z] = msg.ball;
-            list.push({ time: msg.now, x, y, z, yaw: 0, anim: 0 });
-            if (list.length > 20) list.shift();
-            onMessage({ t: 'fut', state: msg.fut });
-          }
           return;
         }
         onMessage(msg);

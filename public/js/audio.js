@@ -106,6 +106,48 @@ export const sfx = {
   thud: () => { tone(130, 0.2, { to: 45, gain: 0.35 }); tone(700, 0.05, { to: 200, type: 'square', gain: 0.06 }); },
 };
 
+// Motor del kart: dos osciladores que suben de vueltas por marchas, y el chirrido al derrapar.
+let engine = null;
+export function setEngine(speed, load, skid) {
+  if (!ctx) return;
+  if (!engine) {
+    if (!load) return;
+    const make = (type, freq) => {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.value = freq;
+      return osc;
+    };
+    const low = make('sawtooth', 50);
+    const high = make('square', 100);
+    const squeal = make('triangle', 900);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 900;
+    const gain = ctx.createGain();
+    const skidGain = ctx.createGain();
+    gain.gain.value = skidGain.gain.value = 0;
+    low.connect(filter);
+    high.connect(filter);
+    filter.connect(gain).connect(master);
+    squeal.connect(skidGain).connect(master);
+    low.start();
+    high.start();
+    squeal.start();
+    engine = { low, high, squeal, filter, gain, skidGain };
+  }
+  const t = ctx.currentTime;
+  const gears = Math.min(3.999, speed * 4);
+  const revs = speed < 0.02 ? 0 : (gears % 1) * 0.6 + Math.floor(gears) * 0.18;
+  const freq = 48 + revs * 120;
+  engine.low.frequency.setTargetAtTime(freq, t, 0.04);
+  engine.high.frequency.setTargetAtTime(freq * 2.02, t, 0.04);
+  engine.filter.frequency.setTargetAtTime(500 + load * 900 + revs * 700, t, 0.05);
+  engine.gain.gain.setTargetAtTime(load ? 0.035 + load * 0.035 : 0, t, 0.08);
+  engine.squeal.frequency.setTargetAtTime(820 + Math.random() * 180, t, 0.02);
+  engine.skidGain.gain.setTargetAtTime(skid * 0.045, t, 0.05);
+}
+
 export function setWind(amount) {
   if (windGain) windGain.gain.setTargetAtTime(amount * 0.5, ctx.currentTime, 0.12);
 }

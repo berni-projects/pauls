@@ -4,25 +4,39 @@ Parkour multijugador en primera persona en el cielo, hecho con Three.js.
 
 ## Cuatro juegos
 
-Al abrir se elige entre **Sky Pauls** (el parkour), **Guerra** (todos contra todos en una arena), **FutPaul** (fútbol 5 contra 5) y **PinPaung** (ping pong en el cielo, en tercera persona).
+Al abrir se elige entre **Sky Pauls** (el parkour), **Guerra** (todos contra todos en una arena), **KartPaul** (carreras de karts) y **PinPaung** (ping pong en el cielo, en tercera persona).
 
-### FutPaul
+### KartPaul
 
-Fútbol 5 contra 5 en un estadio en el cielo. Los huecos se rellenan con bots; en la sala se elige equipo, si quieres ser portero y cuánto dura cada tiempo (2, 3 o 5 minutos).
+Carreras de hasta 8 karts en pistas con rampas, huecos, peraltes y un rizo. El kart es un sólido con su masa y cuatro ruedas con suspensión: salta, puede caerse de la pista y volcar. En el PM se elige chasis, llantas, alerón, colores, dorsal, peso (130 a 260 kg), motor y gomas (estos tres cambian cómo se conduce).
 
 | Tecla | Acción |
 |---|---|
-| F2 | Cambiar entre primera persona y cámara de televisión |
-| Ratón | Mirar y apuntar (en televisión, apuntar sobre el césped) |
-| WASD / Shift / Espacio | Moverse, esprintar (gasta aguante) y saltar |
-| Clic izquierdo | Tirar; mantener da más fuerza; al soltar, Z o X dan efecto y F lo eleva |
-| Clic derecho o Q | Pase al compañero marcado con el aro |
-| E | Barrida (portero: estirada) |
-| R | Súper tiro 🔥 (25 s de recarga) |
-| C | Mirar siempre al balón (en televisión: acercar o abrir) |
-| 1, 2, 3 | Gestos |
+| W / S | Acelerar y frenar (marcha atrás) |
+| A / D | Volante |
+| Espacio | Freno de mano (derrape) |
+| Shift | Boost: se carga derrapando y saltando |
+| W / S en el aire | Bajar o levantar el morro |
+| R | Volver al último control |
+| F2 | Cámara trasera o de piloto |
 
-Reglas: dos tiempos con cambio de campo y descuento, saque de centro, de banda, de puerta y córner, fuera de juego, faltas (barrer a un rival sin tocar balón), tiro libre, penalti, tarjetas amarilla y roja, sin gol directo de saque de banda y, si hay empate, tanda de penaltis.
+Hay 13 pistas, a 1, 3 o 5 vueltas:
+
+| Pista | Lo que tiene |
+|---|---|
+| Islas voladoras | Saltos y curvas peraltadas |
+| El rizo mortal | Rizo vertical, un salto y una chicane |
+| La gran caída | Subida larga y tres saltos hacia abajo |
+| Anillo relámpago | Óvalo muy peraltado, pura velocidad |
+| El ocho volador | Cruce con puente |
+| La serpiente | Técnica: estrecha y con horquillas |
+| Puerto de montaña | Sube en zigzag y baja con un salto |
+| Estrella fugaz | Cinco puntas con lomas sin barandilla |
+| Espiral al cielo | Dos vueltas en espiral hacia arriba |
+| Glaciar | Hielo: el kart patina |
+| Base lunar | Poca gravedad y saltos enormes |
+| Rayuela | Cinco saltos cortos seguidos |
+| La ratonera | La más técnica: chicanes, horquillas y tramos sin barandilla |
 
 ### Guerra
 

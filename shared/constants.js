@@ -1,4 +1,6 @@
 // Reglas y física compartidas entre cliente, servidor y pruebas.
+import { sanitizeKart, randomKart } from './kartcfg.js';
+
 export const RULES = {
   matchSeconds: 240,
   maxFalls: 4,
@@ -68,6 +70,7 @@ export const DEFAULT_LOOK = {
   extra: 'ninguno',
   skin: 'ninguna',
   weight: WEIGHT.base,
+  kart: sanitizeKart(),
 };
 
 export function sanitizeLook(look) {
@@ -79,6 +82,7 @@ export function sanitizeLook(look) {
     out[key] = look && LOOKS[key].includes(look[key]) ? look[key] : DEFAULT_LOOK[key];
   }
   const w = Number(look?.weight);
+  out.kart = sanitizeKart(look?.kart);
   out.weight = Number.isFinite(w) ? Math.round(Math.min(WEIGHT.max, Math.max(WEIGHT.min, w))) : WEIGHT.base;
   return out;
 }
@@ -97,6 +101,7 @@ export function randomLook(random = Math.random) {
   const look = Object.fromEntries(Object.keys(COLORS).map((key) => [key, color()]));
   for (const [key, list] of Object.entries(LOOKS)) look[key] = random() < 0.5 ? list[0] : list[Math.floor(random() * list.length)];
   look.skin = 'ninguna'; // las secretas no salen al azar
+  look.kart = randomKart(random);
   look.weight = WEIGHT.min + 10 + Math.floor(random() * 60);
   return look;
 }

@@ -250,50 +250,6 @@ input[type=range] { width: 100%; accent-color: var(--pink); }
 #board li:nth-child(n+7) { display: none; }
 #board.big li { display: flex; }
 
-/* ---------- FutPaul ---------- */
-.mode.fut { background: linear-gradient(160deg, #5fd36a, #157a52); }
-#fut { position: fixed; inset: 0; pointer-events: none; color: #fff; text-shadow: 0 2px 4px rgba(43,29,82,.8); }
-#fb-board { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; white-space: nowrap; background: var(--ink); border: 4px solid #fff; border-radius: 99px; padding: 5px 22px; }
-#fb-board b { font-size: 18px; min-width: 84px; text-align: center; }
-#fb-team-0 { color: #ff9a45; }
-#fb-team-1 { color: #8cabff; }
-#fb-board strong { font-size: 40px; line-height: 1; }
-#fb-board div { display: flex; flex-direction: column; align-items: center; min-width: 74px; }
-#fb-clock { font-size: 24px; font-weight: 700; color: var(--yellow); }
-#fb-shots, #fb-hint, #fb-toast { position: absolute; left: 50%; transform: translateX(-50%); background: rgba(43,29,82,.82); border-radius: 99px; padding: 7px 18px; font-weight: 600; white-space: nowrap; }
-#fb-shots { top: 84px; }
-#fb-toast { top: 130px; }
-#fb-hint { bottom: 150px; background: rgba(255,79,134,.92); }
-#fb-banner { position: absolute; left: 0; right: 0; top: 24%; text-align: center; animation: pop .4s; }
-#fb-banner h2 { font-size: clamp(36px, 6vw, 80px); -webkit-text-stroke: 11px var(--ink); paint-order: stroke fill; }
-#fb-banner p { font-size: 21px; font-weight: 600; }
-#fb-count { position: absolute; left: 0; right: 0; top: 42%; text-align: center; font-size: 110px; font-weight: 700; }
-#fb-charge { position: absolute; left: 50%; bottom: 118px; transform: translateX(-50%); width: 240px; height: 16px; border: 3px solid #fff; border-radius: 99px; background: rgba(43,29,82,.7); overflow: hidden; }
-#fb-power { display: block; height: 100%; background: linear-gradient(90deg, #43d17a, #ffd43b, #ff4763); background-size: 240px 100%; }
-#fb-energy { position: absolute; left: 20px; bottom: 16px; width: 200px; font-size: 13px; font-weight: 600; }
-#fb-energy div { height: 12px; margin-top: 3px; border: 2px solid #fff; border-radius: 99px; background: rgba(43,29,82,.6); overflow: hidden; }
-#fb-stamina { display: block; height: 100%; background: var(--yellow); }
-#fb-skills { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); display: flex; gap: 12px; }
-#fb-skills > div { min-width: 108px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 10px; border-radius: 16px; border: 3px solid rgba(255,255,255,.5); background: rgba(43,29,82,.75); opacity: .65; }
-#fb-skills > div.ready { opacity: 1; border-color: #fff; }
-#fb-skills em { font-style: normal; font-weight: 600; }
-#fb-radar { position: absolute; left: 16px; bottom: 58px; border-radius: 12px; }
-#player-list li.team0, #ranking li.team0 { box-shadow: inset 6px 0 0 #ff7a1a; }
-#player-list li.team1, #ranking li.team1 { box-shadow: inset 6px 0 0 #3d6bff; }
-@media (max-width: 860px) { #fb-board b { display: none; } #fb-radar { display: none; } }
-/* En FutPaul la sala tiene 10 jugadores: la lista necesita sitio. */
-#player-list:has(li.team0) { flex: 0 0 150px !important; }
-.fut-choices { display: flex; gap: 8px; }
-.fut-choices .btn { flex: 1; font-size: 13px; }
-/* La fila de teclas va abajo del todo: el aguante, el radar y la carga quedan por encima. */
-#fb-energy { bottom: 52px; }
-#fb-radar { bottom: 94px; }
-#fb-charge { bottom: 136px; }
-#fb-hint { bottom: 164px; }
-#fb-cross { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--ink); }
-#fb-arrow { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; font-weight: 700; text-shadow: 0 2px 4px var(--ink); }
-#fb-arrow i { font-style: normal; font-size: 44px; line-height: 1; color: var(--yellow); }
-
 /* ---------- Intro WETCOM STUDIOS ---------- */
 #intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; cursor: pointer; color: #fff; background: radial-gradient(circle at 50% 45%, #0d5c9e, #07142f 75%); }
 .ready #intro { animation: intro-out .6s 3.4s forwards; }
@@ -321,6 +277,37 @@ input[type=range] { width: 100%; accent-color: var(--pink); }
   .intro-name span::after { display: none; }
 }
 
-/* Cuatro juegos: que quepan en una fila y, si no caben, que se pueda desplazar sin cortar el título. */
+/* Tarjetas de juego: que quepan en una fila y, si no caben, que se pueda desplazar sin cortar el título. */
 .mode { width: min(270px, 90vw); }
 #modes { justify-content: safe center; overflow-y: auto; }
+
+/* ---------- KartPaul ---------- */
+#player-list:has(+ #start) { min-height: 110px; }
+.mode.kart { background: linear-gradient(160deg, #3ad0e0, #2446a8); }
+#modes .cards { flex-wrap: wrap; justify-content: center; }
+.mode { width: min(235px, 90vw); }
+.pm-tabs { display: flex; gap: 8px; }
+.pm-tabs .choice { flex: 1; width: auto; height: auto; padding: 7px; font-size: 15px; }
+.pm-tabs .choice.on { transform: none; }
+#kart-editor { flex: 1 1 0; min-height: 90px; overflow-y: auto; padding: 4px; scrollbar-width: thin; display: flex; flex-direction: column; gap: 9px; }
+#kart-editor .field small { display: block; font-size: 13px; opacity: .7; margin-top: 4px; }
+#kart { position: fixed; inset: 0; pointer-events: none; color: #fff; text-shadow: 0 2px 5px rgba(43,29,82,.85); }
+#kt-top { position: absolute; top: 14px; left: 18px; display: flex; align-items: center; gap: 14px; }
+#kt-top b { font-size: 64px; line-height: 1; color: var(--yellow); -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; }
+#kt-top div { display: flex; flex-direction: column; background: rgba(43,29,82,.75); border: 3px solid #fff; border-radius: 18px; padding: 6px 16px; }
+#kt-top span { font-weight: 600; font-size: 15px; }
+#kt-top strong { font-size: 28px; font-variant-numeric: tabular-nums; }
+#kt-top small { font-size: 12px; opacity: .8; }
+#kt-chase { position: absolute; top: 16px; left: 0; right: 0; text-align: center; font-size: 24px; font-weight: 700; color: var(--yellow); }
+#kt-map { position: absolute; top: 14px; right: 16px; }
+#kt-gauge { position: absolute; right: 20px; bottom: 46px; display: flex; flex-direction: column; align-items: flex-end; }
+#kt-gauge strong { font-size: 76px; line-height: .95; font-variant-numeric: tabular-nums; -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; }
+#kt-gauge small { font-weight: 600; font-size: 13px; }
+#kt-gauge em { font-style: normal; font-weight: 700; font-size: 22px; color: var(--yellow); animation: pulse .5s infinite; }
+#kt-gauge .nitro { width: 220px; height: 18px; margin: 6px 0 3px; border: 3px solid #fff; border-radius: 99px; background: rgba(43,29,82,.65); overflow: hidden; }
+#kt-gauge .nitro.on { box-shadow: 0 0 18px 5px #5ad1ff; }
+#kt-nitro { display: block; height: 100%; background: linear-gradient(90deg, #2f7de0, #5affff); }
+#kt-count { position: absolute; left: 0; right: 0; top: 26%; text-align: center; font-size: 150px; font-weight: 700; -webkit-text-stroke: 14px var(--ink); paint-order: stroke fill; animation: pop .45s; }
+#kt-toast { position: absolute; left: 50%; bottom: 20%; transform: translateX(-50%); white-space: nowrap; background: var(--ink); border: 3px solid #fff; border-radius: 99px; padding: 8px 20px; font-size: 19px; font-weight: 600; }
+@media (max-width: 760px) { #kt-map { display: none; } }
+.track-note { font-size: 13px; line-height: 1.25; text-align: center; opacity: .75; }

@@ -8,7 +8,7 @@ import { WebSocketServer } from 'ws';
 import { Room } from './room.js';
 import { PongRoom } from './pong.js';
 import { WarRoom } from './war.js';
-import { FutRoom } from './fut.js';
+import { KartRoom } from './kart.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MOUNTS = [
@@ -77,7 +77,7 @@ export function startServer({ port = 3000, rules = {} } = {}) {
     return code;
   };
   const createRoom = (isPublic, game) => {
-    const Kind = game === 'pong' ? PongRoom : game === 'war' ? WarRoom : game === 'fut' ? FutRoom : Room;
+    const Kind = game === 'pong' ? PongRoom : game === 'war' ? WarRoom : game === 'kart' ? KartRoom : Room;
     const room = new Kind(newCode(), isPublic, (r) => rooms.delete(r.code), rules);
     rooms.set(room.code, room);
     return room;

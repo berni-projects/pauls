@@ -311,20 +311,22 @@ export class Room {
     let slot = 0;
     for (const p of this.players.values()) {
       Object.assign(p, freshRound(), { spectator: false, slot: slot++ });
-      if (p.bot) {
-        const { side, back } = startOffset(p.slot);
-        p.body = createBody();
-        spawnOn(p.body, this.course, 0, side);
-        p.body.z += back;
-        p.brain = createBrain(SKILLS[this.difficulty]);
-        p.brain.powerWait = 8 + Math.random() * this.bots.length * 3;
-        p.world = createWorld(this.course); // sus plataformas frágiles, como cada persona
-        p.pos = [p.body.x, p.body.y, p.body.z];
-      }
+      if (p.bot) this.spawnBot(p);
     }
     this.phase = 'countdown';
     this.startAt = Date.now() + this.rules.countdownSeconds * 1000;
     this.broadcastRoom();
+  }
+
+  spawnBot(p) {
+    const { side, back } = startOffset(p.slot);
+    p.body = createBody();
+    spawnOn(p.body, this.course, 0, side);
+    p.body.z += back;
+    p.brain = createBrain(SKILLS[this.difficulty]);
+    p.brain.powerWait = 8 + Math.random() * this.bots.length * 3;
+    p.world = createWorld(this.course); // sus plataformas frágiles, como cada persona
+    p.pos = [p.body.x, p.body.y, p.body.z];
   }
 
   checkRoundOver() {

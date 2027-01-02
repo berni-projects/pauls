@@ -6,7 +6,7 @@ import { createUI } from './ui.js';
 import { createStage } from './stage.js';
 import { createGame } from './game.js';
 import { createPong } from './pong.js';
-import { createFut } from './fut.js';
+import { createKarting } from './karting.js';
 import { sfx, unlock, setVolume, setMusic } from './audio.js';
 
 const ui = createUI();
@@ -43,7 +43,7 @@ function applyQuality() {
   renderer.setSize(innerWidth, innerHeight);
   if (renderer.shadowMap.enabled !== settings.shadows) {
     renderer.shadowMap.enabled = settings.shadows;
-    for (const scene of [stage?.scene, game?.scene, pong?.scene, fut?.scene]) scene?.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); });
+    for (const scene of [stage?.scene, game?.scene, pong?.scene, karting?.scene]) scene?.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); });
   }
 }
 
@@ -54,8 +54,10 @@ const net = createNet(onMessage, onDisconnect);
 const stage = createStage();
 const game = createGame({ net, ui, settings });
 const pong = createPong({ net, ui });
-const fut = createFut({ net, settings });
-let mode = 'sky'; // 'sky' (parkour), 'war', 'pong' o 'fut'
+const karting = createKarting({ net, ui, settings });
+let mode = 'sky'; // 'sky' (parkour), 'war', 'pong' o 'kart'
+let tab = 'kart'; // qué parte del PM se ve en KartPaul
+const showMenu = () => stage.showMenu(look, mode === 'kart' && tab === 'kart');
 
 applyQuality();
 setVolume(settings.volume);
@@ -77,10 +79,10 @@ function toMenu(message) {
   if (document.pointerLockElement) document.exitPointerLock();
   game.stop();
   pong.stop();
-  fut.stop();
+  karting.stop();
   room = null;
   goTo('menu');
-  stage.showMenu(look);
+  showMenu();
   ui.error(message);
 }
 
@@ -94,11 +96,8 @@ function onMessage(msg) {
     return;
   }
   switch (msg.t) {
-    case 'futev':
-      fut.onEvent(msg);
-      break;
-    case 'fut':
-      if (screen === 'fut') fut.onState(msg.state);
+    case 'karts':
+      karting.onMessage(msg);
       break;
     case 'welcome':
       myId = msg.id;
@@ -126,7 +125,6 @@ function onMessage(msg) {
       break;
     case 'emote': {
       if (screen === 'game') game.onEmote(msg.id, msg.e);
-      else if (screen === 'fut') fut.onEmote(msg.id, msg.e);
       else if (screen === 'lobby') stage.emote(room.players.findIndex((p) => p.id === msg.id), msg.e);
       break;
     }
@@ -149,7 +147,7 @@ function onRoom(data) {
       if (document.pointerLockElement) document.exitPointerLock();
       game.stop();
       pong.stop();
-      fut.stop();
+      karting.stop();
       goTo('lobby');
     }
     ui.lobby(data, myId);
@@ -159,13 +157,13 @@ function onRoom(data) {
       if (document.pointerLockElement) document.exitPointerLock();
       game.stop();
       pong.stop();
-      fut.stop();
+      karting.stop();
       $('pause').hidden = true;
       goTo('results');
       if (data.results.find((r) => r.id === myId && r.place === 1 && !r.eliminated)) sfx.finish();
     }
-    if (data.game === 'fut') ui.futResults(data, myId);
-    else if (data.game === 'pong') ui.pongResults(data, myId);
+    if (data.game === 'pong') ui.pongResults(data, myId);
+    else if (data.game === 'kart') ui.kartResults(data, myId);
     else ui.results(data, myId);
     stage.showPodium(data.results);
   } else if (data.game === 'pong') {
@@ -174,18 +172,15 @@ function onRoom(data) {
       document.activeElement?.blur();
       pong.start(data, myId);
     }
-  } else if (data.game === 'fut') {
-    if (screen !== 'fut' || previous?.seed !== data.seed) {
+  } else if (data.game === 'kart') {
+    if (screen !== 'kart' || previous?.seed !== data.seed) {
+      if (document.pointerLockElement) document.exitPointerLock();
       ui.resetRound();
-      goTo('fut');
+      goTo('kart');
       document.activeElement?.blur();
-      fut.start(data, myId);
-      // En primera persona hay que capturar el ratón; en televisión se juega con él a la vista.
-      if (!fut.firstPerson && document.pointerLockElement) document.exitPointerLock();
-      $('overlay').querySelector('h2').textContent = '¡Al campo!';
-      $('overlay').hidden = !fut.firstPerson || !!document.pointerLockElement;
       $('pause').hidden = true;
-    } else fut.onRoom(data);
+      karting.start(data, myId);
+    } else karting.onRoom(data);
   } else if (screen !== 'game' || previous?.seed !== data.seed) {
     // (una ronda nueva siempre trae semilla nueva)
     ui.resetRound();
@@ -210,7 +205,7 @@ function redeem(code) {
   ui.error('');
   // En la sala de espera se avisa para que la vean todos al momento.
   if (screen === 'lobby') net.send({ t: 'look', look });
-  else stage.showMenu(look);
+  else showMenu();
   sfx.finish();
   $('unlock-toast').textContent = `🎉 ¡Desbloqueaste la ${prize.name}!`;
   $('unlock-toast').hidden = false;
@@ -256,15 +251,25 @@ $('join-code').value = (params.get('sala') || '').slice(0, 4).toUpperCase();
 const edited = (_, quiet) => {
   if (!quiet) sfx.click();
   save();
-  stage.showMenu(look);
+  showMenu();
 };
 ui.buildEditor(look, edited, unlocked);
+ui.buildKartEditor(look, edited);
+// En KartPaul el PM tiene dos pestañas.
+function showTab() {
+  const kart = mode === 'kart';
+  $('pm-tabs').hidden = !kart;
+  $('editor').hidden = $('random').hidden = kart && tab === 'kart';
+  $('kart-editor').hidden = !(kart && tab === 'kart');
+  for (const b of $('pm-tabs').children) b.classList.toggle('on', b.dataset.tab === tab);
+}
+for (const b of $('pm-tabs').children) b.addEventListener('click', () => { sfx.click(); tab = b.dataset.tab; showTab(); showMenu(); });
 $('random').addEventListener('click', () => {
-  Object.assign(look, randomLook(), { skin: look.skin }); // la skin secreta se queda puesta
+  Object.assign(look, randomLook(), { skin: look.skin, kart: look.kart }); // la skin secreta y el kart se quedan
   ui.buildEditor(look, edited, unlocked);
   save();
   sfx.emote();
-  stage.showMenu(look);
+  showMenu();
 });
 $('bots').addEventListener('click', () => join('bots'));
 $('quick').addEventListener('click', () => join('quick'));
@@ -274,8 +279,6 @@ for (const [id, key] of [['cfg-level', 'level'], ['cfg-difficulty', 'difficulty'
 $('create').addEventListener('click', () => join('create'));
 $('join').addEventListener('click', () => join('code'));
 $('join-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') join('code'); });
-$('team-switch').addEventListener('click', () => { sfx.click(); net.send({ t: 'team' }); });
-$('keeper-toggle').addEventListener('click', () => { sfx.click(); net.send({ t: 'keeper' }); });
 $('start').addEventListener('click', () => { sfx.click(); net.send({ t: 'start' }); });
 $('again').addEventListener('click', () => { sfx.click(); net.send({ t: 'lobby' }); });
 for (const id of ['leave-lobby', 'leave-results', 'leave-game']) {
@@ -320,7 +323,7 @@ bindSetting('fov', 'fov');
 const MODES = {
   sky: { words: ['SKY', 'PAULS'], tag: 'Parkour y caída libre · 4 minutos · 4 vidas', bots: 'Jugar contra bots' },
   war: { words: ['GUERRA', 'PAULS'], tag: 'Todos contra todos · tira a los demás de la arena · 3 vidas', bots: 'Jugar contra bots' },
-  fut: { words: ['FUT', 'PAUL'], tag: 'Fútbol 5 contra 5 en el cielo · dos tiempos y penaltis', bots: 'Jugar contra bots' },
+  kart: { words: ['KART', 'PAUL'], tag: 'Carreras con derrapes, turbo y saltos · elige pista y vueltas', bots: 'Correr contra bots' },
   pong: { words: ['PIN', 'PAUNG'], tag: 'Ping pong en el cielo · contra bot u online', bots: 'Jugar contra el bot' },
 };
 function chooseMode(next) {
@@ -330,7 +333,9 @@ function chooseMode(next) {
   document.querySelector('.logo p').textContent = info.tag;
   $('bots').firstChild.textContent = `${info.bots} `;
   ui.error('');
+  showTab();
   goTo('menu');
+  showMenu();
 }
 for (const card of document.querySelectorAll('[data-mode]')) {
   card.addEventListener('click', () => { unlock(); sfx.click(); chooseMode(card.dataset.mode); });
@@ -349,18 +354,11 @@ async function lock() {
 }
 $('play').addEventListener('click', lock);
 $('resume').addEventListener('click', () => {
-  if (screen === 'pong' || (screen === 'fut' && !fut.firstPerson)) $('pause').hidden = true;
+  if (screen === 'pong' || screen === 'kart') $('pause').hidden = true;
   else lock();
 });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-addEventListener('mouseup', (e) => { if (screen === 'fut') fut.mouseUp(e.button); });
 canvas.addEventListener('mousedown', (e) => {
-  if (screen === 'fut') {
-    unlock();
-    if (fut.firstPerson && !document.pointerLockElement) lock();
-    else fut.mouseDown(e.button);
-    return;
-  }
   if (screen !== 'game' || e.button !== 0) return;
   // El primer clic captura el ratón; los siguientes patean o cambian de jugador.
   if (!document.pointerLockElement) lock();
@@ -369,19 +367,13 @@ canvas.addEventListener('mousedown', (e) => {
 });
 document.addEventListener('pointerlockchange', () => {
   const locked = !!document.pointerLockElement;
-  if (screen !== 'game' && !(screen === 'fut' && fut.firstPerson)) return;
+  if (screen !== 'game') return;
   $('overlay').hidden = true;
   $('pause').hidden = locked;
-  if (!locked) {
-    game.releaseKeys();
-    fut.releaseKeys();
-  }
+  if (!locked) game.releaseKeys();
 });
 document.addEventListener('mousemove', (e) => {
   if (screen === 'game' && document.pointerLockElement) game.onMouse(e.movementX, e.movementY);
-  if (screen !== 'fut') return;
-  if (!fut.firstPerson) fut.onPointer(e.clientX, e.clientY);
-  else if (document.pointerLockElement) fut.onMouse(e.movementX, e.movementY);
 });
 addEventListener('keydown', (e) => {
   if (e.target.matches('input, select')) return;
@@ -395,22 +387,15 @@ addEventListener('keydown', (e) => {
     }
     return;
   }
-  if (screen === 'fut') {
-    if (['Space', 'Tab', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
-    if (e.code === 'F2') {
-      e.preventDefault();
-      if (e.repeat) return;
-      fut.toggleView();
-      save();
-      $('overlay').hidden = $('pause').hidden = true;
-      if (fut.firstPerson) lock();
-      else if (document.pointerLockElement) document.exitPointerLock();
-    } else if (e.code === 'Escape') {
-      // En primera persona, Esc suelta el ratón y la pausa sale sola.
-      if (fut.firstPerson) return;
+  if (screen === 'kart') {
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'F2'].includes(e.code)) e.preventDefault();
+    if (e.code === 'Escape') {
       $('pause').hidden = !$('pause').hidden;
-      fut.releaseKeys();
-    } else if (!e.repeat) fut.onKey(e.code, true);
+      karting.releaseKeys();
+    } else if (!e.repeat) {
+      if (e.code === 'F2') karting.toggleView();
+      else karting.onKey(e.code, true);
+    }
     return;
   }
   if (screen !== 'game') return;
@@ -430,15 +415,15 @@ addEventListener('keyup', (e) => {
   if (e.code === 'Tab') $('board').classList.remove('big');
   game.onKey(e.code, false);
   pong.onKey(e.code, false);
-  fut.onKey(e.code, false);
+  karting.onKey(e.code, false);
 });
-addEventListener('blur', () => { game.releaseKeys(); pong.releaseKeys(); fut.releaseKeys(); });
+addEventListener('blur', () => { game.releaseKeys(); pong.releaseKeys(); karting.releaseKeys(); });
 addEventListener('resize', () => {
   applyQuality();
   stage.resize();
   game.resize();
   pong.resize();
-  fut.resize();
+  karting.resize();
 });
 
 // ---------- Bucle ----------
@@ -451,9 +436,9 @@ function draw(dt) {
       renderer.clearDepth();
       renderer.render(game.viewScene, game.viewCamera);
     }
-  } else if (screen === 'fut') {
-    fut.update(dt);
-    renderer.render(fut.scene, fut.camera);
+  } else if (screen === 'kart') {
+    karting.update(dt);
+    renderer.render(karting.scene, karting.camera);
   } else if (screen === 'pong') {
     pong.update(dt);
     renderer.render(pong.scene, pong.camera);
@@ -469,7 +454,7 @@ renderer.setAnimationLoop((now) => {
   draw(dt);
 });
 
-if (debug) window.__game = { game, pong, fut, net, renderer, draw, state: () => ({ screen, room, myId }) };
+if (debug) window.__game = { game, pong, karting, net, renderer, draw, state: () => ({ screen, room, myId }) };
 
 toMenu('');
 // Con un enlace de invitación se va directo a la sala; si no, primero se elige juego.

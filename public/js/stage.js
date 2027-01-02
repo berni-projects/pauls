@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createPaul, makeLabel, toon } from './paul.js';
 import { createSky, createClouds, createBalloon } from './sky.js';
 import { buildPlatform } from './world.js';
+import { buildKart } from './kartmodel.js';
 
 export function createStage() {
   const scene = new THREE.Scene();
@@ -34,6 +35,7 @@ export function createStage() {
   let spin = 0;
   let dragging = false;
   let key = '';
+  let garage = null; // el kart que se está personalizando
 
   addEventListener('pointerdown', (e) => { dragging = mode === 'menu' && e.target.id === 'game'; });
   addEventListener('pointerup', () => { dragging = false; });
@@ -46,6 +48,11 @@ export function createStage() {
       a.label?.userData.dispose();
     }
     actors = [];
+    if (garage) {
+      scene.remove(garage.group);
+      garage.dispose();
+      garage = null;
+    }
     for (const child of [...props.children]) {
       props.remove(child);
       child.userData.dispose?.();
@@ -69,8 +76,8 @@ export function createStage() {
   return {
     scene,
     camera,
-    showMenu(look) {
-      const next = 'menu' + JSON.stringify(look);
+    showMenu(look, kart = false) {
+      const next = 'menu' + kart + JSON.stringify(look);
       mode = 'menu';
       if (next === key) return;
       key = next;
@@ -82,7 +89,13 @@ export function createStage() {
       ring.rotation.x = Math.PI / 2;
       ring.position.y = 0.3;
       props.add(pedestal, ring);
-      actor(look, 0, 0.3, 0);
+      if (!kart) return actor(look, 0, 0.3, 0);
+      pedestal.scale.set(1.5, 1, 1.5);
+      ring.scale.set(1.5, 1.5, 1);
+      garage = buildKart(look);
+      garage.pose([0.063, 0.063, 0.063, 0.063], 0.25, 0, false, 0);
+      garage.group.position.y = 0.73;
+      return scene.add(garage.group);
     },
     showLobby(players, myId) {
       const next = 'lobby' + JSON.stringify(players.map((p) => [p.id, p.name, p.look]));
@@ -133,9 +146,10 @@ export function createStage() {
       const wide = innerWidth > 860;
       const aspect = innerWidth / innerHeight;
       if (mode === 'menu') {
+        if (garage) garage.group.rotation.y = Math.PI * 0.8 + spin + Math.sin(time * 0.5) * 0.25;
         if (actors[0]) actors[0].paul.group.rotation.y = Math.PI + spin + Math.sin(time * 0.5) * 0.35;
-        camera.position.set(0, 1.6, wide ? 4.7 : 6.6);
-        camera.lookAt(0, 1.18, 0);
+        camera.position.set(0, garage ? 2.3 : 1.6, wide ? 4.7 : 6.6);
+        camera.lookAt(0, garage ? 0.75 : 1.18, 0);
         // Desplaza el encuadre para dejar sitio al panel de la derecha.
         camera.setViewOffset(innerWidth, innerHeight, wide ? innerWidth * 0.14 : 0, wide ? 0 : innerHeight * 0.22, innerWidth, innerHeight);
       } else {
