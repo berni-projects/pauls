@@ -4,6 +4,9 @@ import { generateCourse, platformPose, startOffset } from '../shared/course.js';
 import { createBody, createWorld, spawnOn, stepBody, launch, disarm, strikeVelocity } from '../shared/physics.js';
 import { createBrain, botInput, SKILLS } from '../shared/bot.js';
 import { POWERS, GUARD_SECONDS, powerTargets, powerEffect } from '../shared/powers.js';
+import { SUPERATE, analyze, emptyStats, recordMatch, sanitizeProfile } from '../shared/superate.js';
+
+const RIVAL_NAME = 'Tu Sombra';
 
 const BOT_NAMES = ['Marcos', 'Vega', 'Bruno', 'Nadia', 'Iker', 'Lara', 'Dante', 'Irene', 'Teo', 'Mara', 'Hugo', 'Sol'];
 
@@ -58,6 +61,26 @@ export class Room {
 
   get bots() {
     return [...this.players.values()].filter((p) => p.bot);
+  }
+
+  get isSuperate() {
+    return this.difficulty === SUPERATE;
+  }
+
+  get host() {
+    return this.players.get(this.hostId);
+  }
+
+  // Lo aprendido del anfitrión, que es a quien estudia el rival.
+  get plan() {
+    return analyze(this.host?.profile, this.game ?? 'sky');
+  }
+
+  // Superate es un duelo: un único rival.
+  setRival() {
+    this.setBots(1);
+    const [rival] = this.bots;
+    if (rival) rival.name = RIVAL_NAME;
   }
 
   // Los bots dejan sitio: solo las personas llenan la sala.
@@ -136,6 +159,12 @@ export class Room {
           this.broadcastRoom();
         }
         break;
+      case 'profile':
+        if (this.phase === 'lobby') {
+          player.profile = sanitizeProfile(msg.profile);
+          this.broadcastRoom();
+        }
+        break;
       case 'config':
         if (player.id === this.hostId && this.phase === 'lobby') this.configure(msg);
         break;
@@ -174,8 +203,9 @@ export class Room {
 
   configure(msg) {
     if (Object.hasOwn(LEVELS, msg.level)) this.level = msg.level;
-    if (Object.hasOwn(DIFFICULTIES, msg.difficulty)) this.difficulty = msg.difficulty;
-    if (Number.isFinite(msg.bots)) this.setBots(msg.bots);
+    if (Object.hasOwn(DIFFICULTIES, msg.difficulty) || msg.difficulty === SUPERATE) this.difficulty = msg.difficulty;
+    if (this.isSuperate) this.setRival();
+    else if (Number.isFinite(msg.bots)) this.setBots(msg.bots);
     this.broadcastRoom();
   }
 
@@ -184,6 +214,7 @@ export class Room {
     const now = Date.now();
     // Sin espera: cada clic es una patada.
     player.lastKick = now;
+    if (player.stats) player.stats.kicks++;
     this.broadcast({ t: 'kick', id: player.id });
     // En la salida no se puede patear a nadie.
     if (!this.canFight(player)) return;
@@ -208,6 +239,8 @@ export class Room {
     to.kickedBy = from.name;
     to.kickedWith = past;
     to.kickedAt = Date.now();
+    to.kickedKind = kind;
+    if (to.stats) to.stats.hits[kind]++;
     if (!to.bot) {
       this.send(to, { t: 'kicked', from: from.id, k: kind, ...effect });
       return;
@@ -230,6 +263,7 @@ export class Room {
       return;
     }
     player.powers[kind] = now;
+    if (player.stats) player.stats.powers++;
     for (const other of targets) {
       other.guardUntil = now + GUARD_SECONDS * 1000;
       this.strike(player, other, powerEffect(kind, player.pos, player.look.weight, other.pos, other.look.weight), POWERS[kind].past, kind);
@@ -283,6 +317,13 @@ export class Room {
     player.safeUntil = now + 1800;
     const by = player.kickedBy && now - player.kickedAt < 4500 ? player.kickedBy : null;
     player.kickedBy = null;
+    if (player.stats) {
+      player.stats.falls++;
+      if (by) player.stats.downs[player.kickedKind]++;
+      // En el parkour se apunta contra qué tipo de plataforma falló.
+      const next = this.course.platforms[Math.min(player.progress + 1, this.course.finishIndex)];
+      if (!by && next && Object.hasOwn(player.stats.types, next.type)) player.stats.types[next.type]++;
+    }
     if (by) this.feed(`${by} tiró a ${player.name} con ${player.kickedWith}`, 'out');
     if (player.falls >= this.rules.maxFalls) {
       player.eliminatedAt = this.elapsed();
@@ -305,12 +346,14 @@ export class Room {
   }
 
   startCountdown() {
+    if (this.isSuperate) this.setRival();
     this.seed = newSeed();
     this.course = this.makeCourse();
     this.results = null;
     let slot = 0;
     for (const p of this.players.values()) {
       Object.assign(p, freshRound(), { spectator: false, slot: slot++ });
+      if (!p.bot) p.stats = emptyStats();
       if (p.bot) this.spawnBot(p);
     }
     this.phase = 'countdown';
@@ -323,8 +366,10 @@ export class Room {
     p.body = createBody();
     spawnOn(p.body, this.course, 0, side);
     p.body.z += back;
-    p.brain = createBrain(SKILLS[this.difficulty]);
-    p.brain.powerWait = 8 + Math.random() * this.bots.length * 3;
+    const plan = this.isSuperate ? this.plan : null;
+    p.brain = createBrain(plan ? plan.skill : SKILLS[this.difficulty]);
+    p.brain.plan_ = plan;
+    p.brain.powerWait = plan ? 4 : 8 + Math.random() * this.bots.length * 3;
     p.world = createWorld(this.course); // sus plataformas frágiles, como cada persona
     p.pos = [p.body.x, p.body.y, p.body.z];
   }
@@ -350,9 +395,63 @@ export class Room {
       kos: p.kos ?? 0,
       eliminated: p.eliminatedAt !== null,
     }));
+    this.learn(contenders);
     this.phase = 'results';
     this.resultsUntil = Date.now() + this.rules.resultsSeconds * 1000;
     this.broadcastRoom();
+  }
+
+  // Cada persona se lleva lo aprendido de su partida; su navegador lo guarda.
+  learn(ranked) {
+    const rival = this.isSuperate ? ranked.findIndex((p) => p.bot) : -1;
+    for (const [place, player] of ranked.entries()) {
+      if (player.bot || !player.stats || player.stats.time < 5) continue;
+      player.profile = recordMatch(player.profile, this.game ?? 'sky', player.stats, rival < 0 ? null : place < rival);
+      player.stats = null;
+      this.send(player, { t: 'profile', profile: player.profile });
+    }
+  }
+
+  // Dos veces por segundo se anota cómo se mueve cada persona.
+  watch(dt) {
+    for (const p of this.players.values()) {
+      const s = p.stats;
+      // Caer al vacío en la guerra no cuenta como saltar ni como ir por el borde.
+      if (p.bot || !s || !p.pos || !this.isRacing(p) || (this.game === 'war' && p.pos[1] < -0.5)) continue;
+      s.time += dt;
+      if ((p.anim & 6) === 2) s.air += dt; // en el aire sin que lo hayan lanzado
+      if (this.nearEdge(p)) s.edge += dt;
+      s.since = (s.since ?? 0) + dt;
+      if (s.since < 0.5) continue;
+      if (s.last && Math.hypot(p.pos[0] - s.last[0], p.pos[2] - s.last[2]) < 0.4) s.idle += s.since;
+      s.last = p.pos;
+      s.since = 0;
+    }
+  }
+
+  nearEdge() {
+    return false;
+  }
+
+  // ¿Es buen momento para atacar a esta persona?
+  exposed(p) {
+    const next = this.course.platforms[Math.min(p.progress + 1, this.course.finishIndex)];
+    return !!(p.anim & 2) || next?.type === this.plan.weakType || this.nearEdge(p) || (p.stats?.since ?? 0) > 0.4;
+  }
+
+  // El rival guarda el poder unos segundos hasta pillarte en un mal momento.
+  rivalPower(bot, plan) {
+    const { brain, body } = bot;
+    const prey = this.host;
+    const now = Date.now();
+    if (!prey?.pos || !this.isRacing(prey) || !this.canFight(prey) || now < prey.safeUntil || now < prey.guardUntil) return;
+    if (!this.exposed(prey) && brain.powerWait > -6) return;
+    const aim = Math.atan2(body.x - prey.pos[0], body.z - prey.pos[2]);
+    const kind = plan.prefer.find((k) => now - (bot.powers[k] ?? 0) >= POWERS[k].cooldown * 1000 && powerTargets(k, bot.pos, aim, [prey], this.tall).length);
+    if (!kind) return;
+    bot.yaw = aim;
+    brain.powerWait = brain.skill.powerDelay * (0.6 + Math.random() * 0.8);
+    this.onPower(bot, kind);
   }
 
   ranking(a, b) {
@@ -425,6 +524,7 @@ export class Room {
     const { body, brain } = bot;
     brain.powerWait -= dt;
     if (brain.powerWait > 0 || (!body.grounded && !this.course.freefall) || body.frozen > 0 || !this.canFight(bot) || !this.isRacing(bot)) return;
+    if (brain.plan_) return this.rivalPower(bot, brain.plan_);
     const now = Date.now();
     const ready = (k) => now - (bot.powers[k] ?? 0) >= POWERS[k].cooldown * 1000;
     const open = racers.filter((o) => o !== bot && this.isRacing(o) && this.canFight(o) && now >= o.safeUntil && now >= o.guardUntil);
@@ -452,7 +552,10 @@ export class Room {
     const now = Date.now();
     const dt = Math.min(0.25, (now - this.lastTick) / 1000);
     this.lastTick = now;
-    if (this.phase === 'playing') this.stepBots(dt);
+    if (this.phase === 'playing') {
+      this.watch(dt);
+      this.stepBots(dt);
+    }
     if (this.phase === 'countdown' && now >= this.startAt) {
       this.phase = 'playing';
       this.broadcastRoom();
@@ -482,6 +585,7 @@ export class Room {
       seed: this.seed,
       level: this.level,
       difficulty: this.difficulty,
+      superate: this.isSuperate ? (({ level, games, wins, weak }) => ({ level, games, wins, weak }))(this.plan) : null,
       startAt: this.startAt,
       matchSeconds: this.rules.matchSeconds,
       maxFalls: this.rules.maxFalls,

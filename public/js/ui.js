@@ -1,6 +1,7 @@
 import { POWERS } from '/shared/powers.js';
 // Interfaz HTML. Todo texto de jugadores se inserta con textContent.
 import { LOOKS, WEIGHT, LEVELS, DIFFICULTIES, hsvToHex } from '/shared/constants.js';
+import { SUPERATE, SUPERATE_LABEL, analyze } from '/shared/superate.js';
 import { SECTIONS } from '/shared/course.js';
 import { TRACKS, TRACK_NOTES } from '/shared/kartrack.js';
 import { KART_PARTS, KART_COLORS, KART_HINTS, KART_WEIGHT, weightHint } from '/shared/kartcfg.js';
@@ -86,6 +87,12 @@ const CHOICES = {
   hat: { title: 'Cabeza', names: { ninguno: 'Nada', gorra: 'Gorra', casco: 'Casco', gorro: 'Gorro', auriculares: 'Cascos de audio' } },
   extra: { title: 'Equipo', names: { ninguno: 'Nada', mochila: 'Mochila', paracaidas: 'Paracaídas', chaleco: 'Chaleco' } },
 };
+
+// Resumen del rival de Superate.
+function describeRival({ level, games, wins, weak }) {
+  const known = weak.length ? `Sabe que ${weak.join(', ')}.` : 'Todavía te está estudiando.';
+  return `🧠 Tu Sombra · nivel ${1 + Math.round(level * 9)}/10 · partidas analizadas: ${games}, ganadas por ti: ${wins}. ${known}`;
+}
 
 export function createUI() {
   const screens = ['modes', 'menu', 'lobby', 'hud', 'pong', 'kart', 'results'];
@@ -248,7 +255,12 @@ export function createUI() {
         select.value = value;
         select.disabled = room.hostId !== myId;
       };
-      fill('cfg-difficulty', Object.entries(DIFFICULTIES), room.difficulty);
+      const levels = Object.entries(DIFFICULTIES);
+      if (!pong && !kart) levels.push([SUPERATE, SUPERATE_LABEL]);
+      fill('cfg-difficulty', levels, room.difficulty);
+      const rival = room.superate;
+      $('superate-note').hidden = !rival;
+      if (rival) $('superate-note').textContent = describeRival(rival);
       if (pong) fill('cfg-points', [['6', '6'], ['11', '11']], String(room.points));
       else if (kart) {
         fill('cfg-level', Object.entries(TRACKS), room.level);
@@ -256,8 +268,8 @@ export function createUI() {
         fill('cfg-bots', Array.from({ length: 9 - humans }, (_, i) => [String(i), String(i)]), String(room.players.length - humans));
       } else {
       fill('cfg-level', Object.entries(LEVELS), room.level);
-      fill('cfg-difficulty', Object.entries(DIFFICULTIES), room.difficulty);
       fill('cfg-bots', Array.from({ length: 13 - humans }, (_, i) => [String(i), String(i)]), String(room.players.length - humans));
+      if (rival) $('cfg-bots').disabled = true;
       }
       $('player-list').replaceChildren(
         ...room.players.map((p) =>
@@ -269,6 +281,12 @@ export function createUI() {
       const host = room.hostId === myId;
       $('start').hidden = !host;
       $('waiting').hidden = host;
+    },
+
+    // Tras la partida: lo que el rival ha aprendido de ti.
+    learned(profile, mode) {
+      const { level, games, wins, weak } = analyze(profile, mode);
+      $('superate-result').textContent = describeRival({ level, games, wins, weak });
     },
 
     error(message) {

@@ -6,6 +6,10 @@ Parkour multijugador en primera persona en el cielo, hecho con Three.js.
 
 Al abrir se elige entre **Sky Pauls** (el parkour), **Guerra** (todos contra todos en una arena), **KartPaul** (carreras de karts) y **PinPaung** (ping pong en el cielo, en tercera persona).
 
+### Dificultad Superate (Sky Pauls y Guerra)
+
+Un duelo contra **Tu Sombra**, un rival que estudia cómo juegas: dónde caes, qué ataques te tiran, si te acercas al borde, si te quedas quieto o atacas de frente. En cada partida aprende más y ataca por ahí. Si le ganas, sube de nivel; si pierdes, afloja un poco. Corre, salta y golpea igual que tú. Lo aprendido se guarda en tu navegador.
+
 ### KartPaul
 
 Carreras de hasta 8 karts en pistas con rampas, huecos, peraltes y un rizo. El kart es un sólido con su masa y cuatro ruedas con suspensión: salta, puede caerse de la pista y volcar. En el PM se elige chasis, llantas, alerón, colores, dorsal, peso (130 a 260 kg), motor y gomas (estos tres cambian cómo se conduce).

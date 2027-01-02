@@ -47,6 +47,15 @@ function applyQuality() {
   }
 }
 
+const PROFILE_KEY = 'skypauls-superate';
+function loadProfile() {
+  try {
+    return JSON.parse(localStorage.getItem(PROFILE_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
 let myId = null;
 let room = null;
 let screen = 'menu';
@@ -101,6 +110,12 @@ function onMessage(msg) {
       break;
     case 'welcome':
       myId = msg.id;
+      // Lo que Superate sabe de ti se guarda en este navegador.
+      net.send({ t: 'profile', profile: loadProfile() });
+      break;
+    case 'profile':
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(msg.profile));
+      if (room?.game === 'sky' || room?.game === 'war') ui.learned(msg.profile, room.game);
       break;
     case 'room':
       onRoom(msg);
@@ -184,6 +199,7 @@ function onRoom(data) {
   } else if (screen !== 'game' || previous?.seed !== data.seed) {
     // (una ronda nueva siempre trae semilla nueva)
     ui.resetRound();
+    $('superate-result').textContent = '';
     goTo('game');
     game.startRound(data, myId);
     $('overlay').querySelector('h2').textContent = '¡A saltar!';

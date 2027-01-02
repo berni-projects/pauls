@@ -36,6 +36,13 @@ export function warInput(brain, body, world, rivals, dt, weight) {
     const back = Math.min(1.3, Math.hypot(target.x - body.x, target.z - body.z) * 0.5);
     goalX = target.x - (target.x / out) * back;
     goalZ = target.z - (target.z / out) * back;
+    // Contra quien ataca de frente, el rival de Superate entra por la espalda.
+    const behindX = target.x + Math.sin(target.yaw) * 1.6;
+    const behindZ = target.z + Math.cos(target.yaw) * 1.6;
+    if (brain.plan_?.flank && Math.hypot(behindX - body.x, behindZ - body.z) > 1.2 && Math.max(Math.abs(behindX), Math.abs(behindZ)) < half - MARGIN) {
+      goalX = behindX;
+      goalZ = behindZ;
+    }
     const dist = Math.hypot(target.x - body.x, target.z - body.z);
     sprint = dist > 3;
     if (dist < 1.3) {

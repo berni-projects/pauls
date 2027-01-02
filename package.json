@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server/index.js",
     "build": "node standalone/build.mjs",
-    "test": "node test/course.test.js && node test/server.test.js && node test/powers.test.js && node test/pong.test.js && node test/war.test.js && node test/kart.test.js"
+    "test": "node test/course.test.js && node test/server.test.js && node test/powers.test.js && node test/pong.test.js && node test/war.test.js && node test/kart.test.js && node test/superate.test.js"
   },
   "engines": {
     "node": ">=18"

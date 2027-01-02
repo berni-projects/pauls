@@ -4,6 +4,7 @@ import { createBody } from '../shared/physics.js';
 import { generateArena, setArena, arenaSpawn } from '../shared/arena.js';
 import { warInput } from '../shared/warbot.js';
 import { DIFFICULTIES } from '../shared/constants.js';
+import { SUPERATE } from '../shared/superate.js';
 
 const GRACE = 3; // segundos sin golpes al empezar
 
@@ -21,8 +22,9 @@ export class WarRoom extends Room {
   }
 
   configure(msg) {
-    if (Object.hasOwn(DIFFICULTIES, msg.difficulty)) this.difficulty = msg.difficulty;
-    if (Number.isFinite(msg.bots)) this.setBots(msg.bots);
+    if (Object.hasOwn(DIFFICULTIES, msg.difficulty) || msg.difficulty === SUPERATE) this.difficulty = msg.difficulty;
+    if (this.isSuperate) this.setRival();
+    else if (Number.isFinite(msg.bots)) this.setBots(msg.bots);
     this.broadcastRoom();
   }
 
@@ -30,7 +32,13 @@ export class WarRoom extends Room {
     return this.phase === 'playing' && this.elapsed() > GRACE;
   }
 
+  nearEdge(p) {
+    const half = this.course.platforms[0].w / 2;
+    return Math.max(Math.abs(p.pos[0]), Math.abs(p.pos[2])) > half * 0.65;
+  }
+
   startCountdown() {
+    if (this.isSuperate) this.setRival();
     if (this.players.size < 2) this.setBots(1); // sin rival no hay guerra
     this.arena = this.players.size;
     super.startCountdown();
@@ -52,7 +60,7 @@ export class WarRoom extends Room {
   }
 
   botInput(bot, t) {
-    const rivals = [...this.players.values()].filter((o) => o !== bot && this.isRacing(o) && o.pos).map((o) => ({ x: o.pos[0], y: o.pos[1], z: o.pos[2] }));
+    const rivals = [...this.players.values()].filter((o) => o !== bot && this.isRacing(o) && o.pos).map((o) => ({ x: o.pos[0], y: o.pos[1], z: o.pos[2], yaw: o.yaw }));
     return warInput(bot.brain, bot.body, bot.world, rivals, 1 / 120, bot.look.weight);
   }
 
